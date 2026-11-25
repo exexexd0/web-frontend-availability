@@ -1,0 +1,2 @@
+import type {Component,ComponentFilters}from "../../../entities/component/model/types";export function filterComponents(items:Component[],f:ComponentFilters){const q=f.query.trim().toLocaleLowerCase("ru-RU");return [...items].filter(x=>!q||x.name.toLocaleLowerCase("ru-RU").includes(q)).filter(x=>f.configType==="all"||x.config_type===f.configType).filter(x=>(x.uptime_percent??0)>=f.minUptime).sort((a,b)=>f.sort==="name"?a.name.localeCompare(b.name,"ru"):f.sort==="uptime"?(b.uptime_percent??0)-(a.uptime_percent??0):Date.parse(b.created_at??"")-Date.parse(a.created_at??""))}
+

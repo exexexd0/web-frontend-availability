@@ -1,0 +1,2 @@
+import type{Component}from"../../entities/component/model/types";type Envelope<T>={data:T};export async function getComponents():Promise<Component[]>{const r=await fetch("/api/components");if(!r.ok)throw Error("Не удалось загрузить услуги");return(await r.json()as Envelope<Component[]>).data}export async function getFeedComponent(id?:number):Promise<Component>{const r=await fetch(id?"/api/components/feed/"+id:"/api/components/feed");if(!r.ok)throw Error("Не удалось загрузить ленту");return(await r.json()as Envelope<Component>).data}
+

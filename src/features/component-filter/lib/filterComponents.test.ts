@@ -1,0 +1,2 @@
+import{describe,expect,it}from"vitest";import{filterComponents}from"./filterComponents";import{MOCK_COMPONENTS}from"../../../entities/component/model/mockComponents";describe("filterComponents",()=>{it("filters title and uptime",()=>expect(filterComponents(MOCK_COMPONENTS,{query:"реплика",configType:"all",minUptime:99.9,sort:"newest"}).map(x=>x.id)).toEqual([4]));it("filters type and sorts uptime",()=>expect(filterComponents(MOCK_COMPONENTS,{query:"",configType:"Clustering",minUptime:0,sort:"uptime"}).map(x=>x.id)).toEqual([1,5]))})
+

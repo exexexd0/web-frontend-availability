@@ -1,0 +1,1 @@
+export const API_ORIGIN = typeof window === "undefined" ? "https://localhost:3000" : window.location.origin;
