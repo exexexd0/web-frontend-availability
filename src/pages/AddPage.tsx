@@ -4,7 +4,8 @@ import { useNavigate } from "react-router-dom";
 import type { AppDispatch, RootState } from "../app/store";
 import { addComponent, getComponentDraft, publishComponent } from "../entities/component/model/componentsSlice";
 import type { ConfigType } from "../entities/component/model/types";
-import { imageSource, MANAGE_ENGINE_LOGO, videoSource } from "../shared/lib/media";
+import { imageSource, MANAGE_ENGINE_LOGO } from "../shared/lib/media";
+import { ComponentModel, modelSource } from "../entities/component/ui/ComponentModel";
 
 function selectedFile(event: ChangeEvent<HTMLInputElement>) {
   return event.target.files?.[0];
@@ -23,7 +24,18 @@ export function AddPage() {
   const loading = useSelector((state: RootState) => state.components.loading);
   const error = useSelector((state: RootState) => state.components.error);
   const [imagePreview, setImagePreview] = useState("/default.jpg");
-  const [videoPreview, setVideoPreview] = useState("/default.mp4");
+  const [modelFile, setModelFile] = useState<File>();
+  const [modelPreview, setModelPreview] = useState<string>();
+
+  useEffect(() => {
+    if (!modelFile) {
+      setModelPreview(undefined);
+      return;
+    }
+    const url = URL.createObjectURL(modelFile);
+    setModelPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [modelFile]);
 
   useEffect(() => {
     if (isAuthenticated === 0) navigate("/login", { replace: true });
@@ -38,11 +50,6 @@ export function AddPage() {
     if (file) setImagePreview(URL.createObjectURL(file));
   }
 
-  function changeVideo(event: ChangeEvent<HTMLInputElement>) {
-    const file = selectedFile(event);
-    if (file) setVideoPreview(URL.createObjectURL(file));
-  }
-
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -54,7 +61,7 @@ export function AddPage() {
           description: String(data.get("description") ?? ""),
           config_type: configType,
           image: fileFrom(data, "component_image"),
-          video: fileFrom(data, "evaluation_video"),
+          model: fileFrom(data, "component_model"),
         }),
       ).unwrap();
     } catch {
@@ -94,8 +101,8 @@ export function AddPage() {
       <h1 className="add-page__title">Новый компонент системы</h1>
       <p className="add-page__subtitle">
         {draft
-          ? "Проверьте фото и видео, укажите расчётную доступность и влияние на систему, затем нажмите «Опубликовать»."
-          : "Укажите фото, видео, название, описание и тип конфигурации, затем нажмите «Далее»."}
+          ? "Проверьте фото и 3D-модель, укажите расчётную доступность и влияние на систему, затем нажмите «Опубликовать»."
+          : "Укажите фото, 3D-модель, название, описание и тип конфигурации, затем нажмите «Далее»."}
       </p>
       {error ? <p className="form-error">{error}</p> : null}
 
@@ -105,7 +112,7 @@ export function AddPage() {
             <img src={imageSource(draft.image_url)} alt="Изображение компонента" />
           </div>
           <div className="draft-preview">
-            <video src={videoSource(draft.video_url)} poster={imageSource(draft.image_url)} autoPlay muted loop playsInline />
+            <ComponentModel src={modelSource(draft.model_url)} angleX={draft.angle_x} angleY={draft.angle_y} height={200} />
           </div>
           <div className="form-field">
             <label className="form-field__label" htmlFor="draft_name">Название компонента</label>
@@ -151,25 +158,18 @@ export function AddPage() {
             />
           </label>
 
-          <label className="draft-preview media-pick" title="Нажмите, чтобы выбрать своё видео">
-            <video
-              id="evaluation_video_preview"
-              src={videoPreview}
-              poster={imagePreview}
-              autoPlay
-              muted
-              loop
-              playsInline
-            />
+          <div className="form-field">
+            {modelPreview && <ComponentModel src={modelPreview} height={200} />}
+            <label className="form-field__label" htmlFor="component_model">3D-модель (.glb)</label>
             <input
-              id="evaluation_video"
-              className="media-pick__input"
-              name="evaluation_video"
+              id="component_model"
+              className="form-field__control"
+              name="component_model"
               type="file"
-              accept="video/mp4,video/webm"
-              onChange={changeVideo}
+              accept=".glb,model/gltf-binary"
+              onChange={(event) => setModelFile(selectedFile(event))}
             />
-          </label>
+          </div>
 
           <div className="form-field">
             <label className="form-field__label" htmlFor="component_name">Название компонента</label>

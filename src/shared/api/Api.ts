@@ -10,28 +10,33 @@
  * ---------------------------------------------------------------
  */
 
-export enum GithubComOneCompressiveWebBackendAvailabilityInternalAppDsConfigType {
+export enum DsConfigType {
   ConfigTypeSingle = "Single Node",
   ConfigTypeClustering = "Clustering",
   ConfigTypeReplication = "Replication",
 }
 
-export interface GithubComOneCompressiveWebBackendAvailabilityInternalAppDsComponentDetailSerializer {
-  config_type?: GithubComOneCompressiveWebBackendAvailabilityInternalAppDsConfigType;
+export interface DsComponentDetailSerializer {
+  angle_x?: number;
+  angle_y?: number;
+  config_type?: DsConfigType;
   created_at?: string;
   description?: string;
   formed_at?: string;
   id?: number;
   image_url?: string;
   likes_count?: number;
+  model_url?: string;
   name?: string;
   system_impact?: number;
   uptime_percent?: number;
   video_url?: string;
 }
 
-export interface GithubComOneCompressiveWebBackendAvailabilityInternalAppDsComponentFeedSerializer {
-  config_type?: GithubComOneCompressiveWebBackendAvailabilityInternalAppDsConfigType;
+export interface DsComponentFeedSerializer {
+  angle_x?: number;
+  angle_y?: number;
+  config_type?: DsConfigType;
   created_at?: string;
   description?: string;
   formed_at?: string;
@@ -39,14 +44,15 @@ export interface GithubComOneCompressiveWebBackendAvailabilityInternalAppDsCompo
   image_url?: string;
   is_liked?: number;
   likes_count?: number;
+  model_url?: string;
   name?: string;
   system_impact?: number;
   uptime_percent?: number;
   video_url?: string;
 }
 
-export interface GithubComOneCompressiveWebBackendAvailabilityInternalAppDsComponentListSerializer {
-  config_type?: GithubComOneCompressiveWebBackendAvailabilityInternalAppDsConfigType;
+export interface DsComponentListSerializer {
+  config_type?: DsConfigType;
   description?: string;
   id?: number;
   image_url?: string;
@@ -58,75 +64,93 @@ export interface GithubComOneCompressiveWebBackendAvailabilityInternalAppDsCompo
   video_url?: string;
 }
 
-export interface GithubComOneCompressiveWebBackendAvailabilityInternalAppDsUser {
+export interface DsUser {
   id?: number;
   is_moderator?: boolean;
   login?: string;
 }
 
-export interface InternalAppHandlerComponentDetailResponse {
-  data?: GithubComOneCompressiveWebBackendAvailabilityInternalAppDsComponentDetailSerializer;
+export interface HandlerComponentDetailResponse {
+  data?: DsComponentDetailSerializer;
 }
 
-export interface InternalAppHandlerComponentFeedResponse {
-  data?: GithubComOneCompressiveWebBackendAvailabilityInternalAppDsComponentFeedSerializer;
+export interface HandlerComponentFeedResponse {
+  data?: DsComponentFeedSerializer;
 }
 
-export interface InternalAppHandlerComponentListResponse {
-  data?: GithubComOneCompressiveWebBackendAvailabilityInternalAppDsComponentListSerializer[];
+export interface HandlerComponentListResponse {
+  data?: DsComponentListSerializer[];
+  limit?: number;
+  page?: number;
+  query_ms?: number;
+  total?: number;
 }
 
-export interface InternalAppHandlerCredentialsRequest {
+export interface HandlerCredentialsRequest {
   login?: string;
   password?: string;
 }
 
-export interface InternalAppHandlerDeleteData {
+export interface HandlerDeleteData {
   id?: number;
 }
 
-export interface InternalAppHandlerDeleteResponse {
-  data?: InternalAppHandlerDeleteData;
+export interface HandlerDeleteResponse {
+  data?: HandlerDeleteData;
 }
 
-export interface InternalAppHandlerErrorResponse {
+export interface HandlerErrorResponse {
   message?: string;
 }
 
-export interface InternalAppHandlerLikeData {
+export interface HandlerLikeData {
   component_id?: number;
   value?: number;
 }
 
-export interface InternalAppHandlerLikeRequest {
+export interface HandlerLikeRequest {
   value?: number;
 }
 
-export interface InternalAppHandlerLikeResponse {
-  data?: InternalAppHandlerLikeData;
+export interface HandlerLikeResponse {
+  data?: HandlerLikeData;
 }
 
-export interface InternalAppHandlerLoginData {
+export interface HandlerLoginData {
   access_token?: string;
   expires_in?: number;
   token_type?: string;
 }
 
-export interface InternalAppHandlerLoginResponse {
-  data?: InternalAppHandlerLoginData;
+export interface HandlerLoginResponse {
+  data?: HandlerLoginData;
 }
 
-export interface InternalAppHandlerMessageResponse {
+export interface HandlerMessageResponse {
   message?: string;
 }
 
-export interface InternalAppHandlerPublishRequest {
+export interface HandlerPublishRequest {
   system_impact?: number;
   uptime_percent?: number;
 }
 
-export interface InternalAppHandlerUserResponse {
-  data?: GithubComOneCompressiveWebBackendAvailabilityInternalAppDsUser;
+export interface HandlerRotationResult {
+  angle_x?: number;
+  angle_y?: number;
+  token?: string;
+}
+
+export interface HandlerSessionFeedResponse {
+  batch?: number;
+  batch_size?: number;
+  data?: DsComponentFeedSerializer;
+  expires_in_seconds?: number;
+  position?: number;
+}
+
+export interface HandlerUserResponse {
+  data?: DsUser;
 }
 
 import type {
@@ -333,13 +357,14 @@ export class Api<SecurityDataType extends unknown> {
       query?: {
         /** Минимальная расчётная доступность */
         uptime_percent?: number;
+        /** Номер страницы */
+        page?: number;
+        /** Количество записей (1–100) */
+        limit?: number;
       },
       params: RequestParams = {},
     ) =>
-      this.http.request<
-        InternalAppHandlerComponentListResponse,
-        InternalAppHandlerErrorResponse
-      >({
+      this.http.request<HandlerComponentListResponse, HandlerErrorResponse>({
         path: `/api/components`,
         method: "GET",
         query: query,
@@ -374,13 +399,15 @@ export class Api<SecurityDataType extends unknown> {
          * @format binary
          */
         video?: File;
+        /**
+         * 3D-модель glTF 2.0 (.glb)
+         * @format binary
+         */
+        model?: File;
       },
       params: RequestParams = {},
     ) =>
-      this.http.request<
-        InternalAppHandlerComponentDetailResponse,
-        InternalAppHandlerErrorResponse
-      >({
+      this.http.request<HandlerComponentDetailResponse, HandlerErrorResponse>({
         path: `/api/components`,
         method: "POST",
         body: data,
@@ -400,10 +427,7 @@ export class Api<SecurityDataType extends unknown> {
      * @secure
      */
     componentsDraftList: (params: RequestParams = {}) =>
-      this.http.request<
-        InternalAppHandlerComponentDetailResponse,
-        InternalAppHandlerErrorResponse
-      >({
+      this.http.request<HandlerComponentDetailResponse, HandlerErrorResponse>({
         path: `/api/components/draft`,
         method: "GET",
         secure: true,
@@ -419,13 +443,17 @@ export class Api<SecurityDataType extends unknown> {
      * @summary Первая услуга ленты
      * @request GET:/api/components/feed
      */
-    componentsFeedList: (params: RequestParams = {}) =>
-      this.http.request<
-        InternalAppHandlerComponentFeedResponse,
-        InternalAppHandlerErrorResponse
-      >({
+    componentsFeedList: (
+      query?: {
+        /** Запустить отложенный поворот 3D-модели */
+        next?: boolean;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.http.request<HandlerComponentFeedResponse, HandlerErrorResponse>({
         path: `/api/components/feed`,
         method: "GET",
+        query: query,
         format: "json",
         ...params,
       }),
@@ -441,15 +469,12 @@ export class Api<SecurityDataType extends unknown> {
     componentsFeedDetail: (
       id: number,
       query?: {
-        /** Следующая опубликованная услуга */
+        /** Следующий опубликованный компонент и запуск его поворота */
         next?: boolean;
       },
       params: RequestParams = {},
     ) =>
-      this.http.request<
-        InternalAppHandlerComponentFeedResponse,
-        InternalAppHandlerErrorResponse
-      >({
+      this.http.request<HandlerComponentFeedResponse, HandlerErrorResponse>({
         path: `/api/components/feed/${id}`,
         method: "GET",
         query: query,
@@ -468,13 +493,10 @@ export class Api<SecurityDataType extends unknown> {
      */
     componentsUpdate: (
       id: number,
-      body: InternalAppHandlerPublishRequest,
+      body: HandlerPublishRequest,
       params: RequestParams = {},
     ) =>
-      this.http.request<
-        InternalAppHandlerComponentDetailResponse,
-        InternalAppHandlerErrorResponse
-      >({
+      this.http.request<HandlerComponentDetailResponse, HandlerErrorResponse>({
         path: `/api/components/${id}`,
         method: "PUT",
         body: body,
@@ -494,10 +516,7 @@ export class Api<SecurityDataType extends unknown> {
      * @secure
      */
     componentsDelete: (id: number, params: RequestParams = {}) =>
-      this.http.request<
-        InternalAppHandlerDeleteResponse,
-        InternalAppHandlerErrorResponse
-      >({
+      this.http.request<HandlerDeleteResponse, HandlerErrorResponse>({
         path: `/api/components/${id}`,
         method: "DELETE",
         secure: true,
@@ -516,18 +535,61 @@ export class Api<SecurityDataType extends unknown> {
      */
     componentsLikeCreate: (
       id: number,
-      body: InternalAppHandlerLikeRequest,
+      body: HandlerLikeRequest,
       params: RequestParams = {},
     ) =>
-      this.http.request<
-        InternalAppHandlerLikeResponse,
-        InternalAppHandlerErrorResponse
-      >({
+      this.http.request<HandlerLikeResponse, HandlerErrorResponse>({
         path: `/api/components/${id}/like`,
         method: "POST",
         body: body,
         secure: true,
         type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Услуги
+     * @name ComponentsRotationUpdate
+     * @summary Записать углы модели компонента
+     * @request PUT:/api/components/{id}/rotation
+     */
+    componentsRotationUpdate: (
+      id: number,
+      result: HandlerRotationResult,
+      params: RequestParams = {},
+    ) =>
+      this.http.request<void, HandlerErrorResponse>({
+        path: `/api/components/${id}/rotation`,
+        method: "PUT",
+        body: result,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Услуги
+     * @name SessionFeedList
+     * @summary Случайная лента сессии в Redis
+     * @request GET:/api/session-feed
+     */
+    sessionFeedList: (
+      query?: {
+        /** Порядковый номер карточки */
+        position?: number;
+        /** Запустить отложенный поворот 3D-модели */
+        next?: boolean;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.http.request<HandlerSessionFeedResponse, HandlerErrorResponse>({
+        path: `/api/session-feed`,
+        method: "GET",
+        query: query,
         format: "json",
         ...params,
       }),
@@ -541,13 +603,10 @@ export class Api<SecurityDataType extends unknown> {
      * @request POST:/api/users
      */
     usersCreate: (
-      body: InternalAppHandlerCredentialsRequest,
+      body: HandlerCredentialsRequest,
       params: RequestParams = {},
     ) =>
-      this.http.request<
-        InternalAppHandlerUserResponse,
-        InternalAppHandlerErrorResponse
-      >({
+      this.http.request<HandlerUserResponse, HandlerErrorResponse>({
         path: `/api/users`,
         method: "POST",
         body: body,
@@ -565,13 +624,10 @@ export class Api<SecurityDataType extends unknown> {
      * @request POST:/api/users/login
      */
     usersLoginCreate: (
-      body: InternalAppHandlerCredentialsRequest,
+      body: HandlerCredentialsRequest,
       params: RequestParams = {},
     ) =>
-      this.http.request<
-        InternalAppHandlerLoginResponse,
-        InternalAppHandlerErrorResponse
-      >({
+      this.http.request<HandlerLoginResponse, HandlerErrorResponse>({
         path: `/api/users/login`,
         method: "POST",
         body: body,
@@ -590,10 +646,7 @@ export class Api<SecurityDataType extends unknown> {
      * @secure
      */
     usersLogoutCreate: (params: RequestParams = {}) =>
-      this.http.request<
-        InternalAppHandlerMessageResponse,
-        InternalAppHandlerErrorResponse
-      >({
+      this.http.request<HandlerMessageResponse, HandlerErrorResponse>({
         path: `/api/users/logout`,
         method: "POST",
         secure: true,

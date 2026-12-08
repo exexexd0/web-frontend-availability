@@ -42,6 +42,9 @@ interface ServiceRecord {
   description?: string;
   image_url?: string;
   video_url?: string;
+  model_url?: string;
+  angle_x?: number;
+  angle_y?: number;
   config_type?: string;
   uptime_percent?: number;
   system_impact?: number;
@@ -64,6 +67,9 @@ function toComponent(item: ServiceRecord): Component | null {
     description: item.description ?? "",
     image_url: item.image_url ?? "",
     video_url: item.video_url ?? "",
+    model_url: item.model_url,
+    angle_x: item.angle_x,
+    angle_y: item.angle_y,
     config_type: asConfig(item.config_type),
     uptime_percent: item.uptime_percent ?? null,
     system_impact: item.system_impact ?? null,
@@ -123,10 +129,12 @@ export const getComponents = createAsyncThunk("components/getComponents", async 
   }
 });
 
-export const getSessionFeed = createAsyncThunk("components/getSessionFeed", async (position: number, { rejectWithValue }) => {
+export const getSessionFeed = createAsyncThunk("components/getSessionFeed", async (request: number | { position: number; next: true }, { rejectWithValue }) => {
+  const position = typeof request === "number" ? request : request.position;
+  const next = typeof request !== "number" ? true : undefined;
   try {
-    const data = position === 1 ? await initializeFeed() :
-      (await httpClient.get<FeedResponse>("/api/session-feed", { params: { position } })).data;
+    const data = position === 1 && !next ? await initializeFeed() :
+      (await httpClient.get<FeedResponse>("/api/session-feed", { params: { position, next } })).data;
     const component = toComponent(data.data);
     if (!component) return rejectWithValue("Услуга не найдена");
     return { component, position: data.position };
@@ -174,7 +182,7 @@ export const addComponent = createAsyncThunk(
       description: string;
       config_type: ConfigType;
       image?: File;
-      video?: File;
+      model?: File;
     },
     { rejectWithValue },
   ) => {
@@ -184,7 +192,7 @@ export const addComponent = createAsyncThunk(
         description: body.description,
         config_type: body.config_type,
         ...(body.image ? { image: body.image } : {}),
-        ...(body.video ? { video: body.video } : {}),
+        ...(body.model ? { model: body.model } : {}),
       });
       const component = toComponent(response.data.data ?? {});
       if (!component) return rejectWithValue("Не удалось создать услугу");

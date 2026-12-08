@@ -1,9 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type { AppDispatch, RootState } from "../app/store";
 import { getComponentFeed, getSessionFeed, likeComponent } from "../entities/component/model/componentsSlice";
-import { imageSource, MANAGE_ENGINE_LOGO, videoSource } from "../shared/lib/media";
+import { MANAGE_ENGINE_LOGO } from "../shared/lib/media";
+import { httpClient } from "../shared/api";
+import { ComponentModel, modelSource } from "../entities/component/ui/ComponentModel";
 
 function formatPercent(value: number | null) {
   return value === null || value === undefined ? "—" : value + "%";
@@ -18,6 +20,7 @@ export function FeedPage() {
   const dispatch = useDispatch<AppDispatch>();
   const [searchParams] = useSearchParams();
   const position = Math.max(1, Number(searchParams.get("position")) || 1);
+  const next = searchParams.get("next") === "true";
   const navigate = useNavigate();
   const component = useSelector((state: RootState) => state.components.feed);
   const feedPosition = useSelector((state: RootState) => state.components.feedPosition);
@@ -27,9 +30,12 @@ export function FeedPage() {
   const requestedId = id ? Number(id) : undefined;
 
   useEffect(() => {
-    if (requestedId != null && !Number.isNaN(requestedId)) dispatch(getComponentFeed({ id: requestedId }));
-    else dispatch(getSessionFeed(position));
-  }, [dispatch, requestedId, position, isAuthenticated]);
+    const timer = window.setTimeout(() => {
+      if (requestedId != null && !Number.isNaN(requestedId)) dispatch(getComponentFeed({ id: requestedId, next }));
+      else dispatch(getSessionFeed(next ? { position, next: true } : position));
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [dispatch, requestedId, position, next, isAuthenticated]);
 
   useEffect(() => {
     document.title = (component?.name ?? "Лента") + " — Лента компонентов";
@@ -40,7 +46,7 @@ export function FeedPage() {
 
   async function showNext() {
     if (!component || loading) return;
-    navigate("/?position=" + (requestedId == null ? feedPosition + 1 : 1));
+    navigate("/?position=" + (requestedId == null ? feedPosition + 1 : 1) + (next ? "&next=true" : ""));
   }
 
   async function toggleLike() {
@@ -64,20 +70,8 @@ export function FeedPage() {
 
   return (
     <article className="feed">
-      <video
-        className="feed__media"
-        src={videoSource(component.video_url)}
-        poster={imageSource(component.image_url)}
-        autoPlay
-        muted
-        loop
-        playsInline
-        onError={(event) => {
-          event.currentTarget.poster = "/default.jpg";
-          event.currentTarget.src = "/default.mp4";
-          event.currentTarget.load();
-        }}
-      />
+      <FeedModel key={component.id} id={component.id} src={modelSource(component.model_url)}
+        angleX={component.angle_x} angleY={component.angle_y} poll={next} />
       <div className="feed__scrim" aria-hidden="true" />
 
       <header className="feed__top">
@@ -163,4 +157,38 @@ export function FeedPage() {
       </div>
     </article>
   );
+}
+
+function FeedModel({ id, src, angleX, angleY, poll }: {
+  id: number; src?: string; angleX?: number; angleY?: number; poll: boolean;
+}) {
+  const [angles, setAngles] = useState<{ angle_x: number; angle_y: number }>();
+
+  useEffect(() => {
+    if (!poll) return;
+    const controller = new AbortController();
+    let timer: number;
+
+    async function refresh() {
+      try {
+        const response = await httpClient.get<{ data: { angle_x: number; angle_y: number } }>(
+          "/api/components/feed/" + id, { signal: controller.signal },
+        );
+        if (!controller.signal.aborted) setAngles(response.data.data);
+      } catch {
+        // Keep displaying the last known angles until the next poll.
+      } finally {
+        if (!controller.signal.aborted) timer = window.setTimeout(refresh, 1000);
+      }
+    }
+
+    timer = window.setTimeout(refresh, 1000);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [id, poll]);
+
+  return <ComponentModel className="feed__media" src={src}
+    angleX={poll ? angles?.angle_x ?? angleX : angleX} angleY={poll ? angles?.angle_y ?? angleY : angleY} />;
 }
