@@ -1,12 +1,22 @@
-# Availability frontend — ЛР5
+# Availability frontend — ЛР7
 
 React + TypeScript + Vite-приложение для просмотра услуг доступности.
 
-## Запуск
+## Запуск локально
     npm install
     npm run dev
 
-Фронтенд открывается на http://localhost:3000. По умолчанию используется mock-коллекция; Go API не требуется.
+Фронтенд открывается на http://localhost:3000. В режиме разработки запросы `/api` проксируются в Go API; адрес backend можно изменить переменной `VITE_API_PROXY_TARGET`.
+
+## GitHub Pages
+
+Опубликованная версия frontend доступна по адресу:
+
+https://exexexd0.github.io/web-frontend-availability/
+
+GitHub Pages размещает статические файлы. Поэтому публичные страницы опубликованной версии используют демонстрационные данные из `src/entities/component/model/mockComponents.ts`. Вход пользователя, добавление, публикация, удаление и лайки требуют отдельно доступного публичного Go API; локальные адреса backend и MinIO из Pages недоступны.
+
+Публикация выполняется GitHub Actions после push в ветку `lab7`. Workflow собирает приложение с base path репозитория и копирует `index.html` в `404.html`, чтобы прямые переходы React Router не приводили к ошибке GitHub Pages.
 
 ## Страницы
 - / — лента услуг: крупное медиа, описание, доступность, влияние и переход к следующей услуге.

@@ -36,6 +36,8 @@ const initialState: ComponentsState = {
 
 type AppSliceState = { user: UserState; components: ComponentsState };
 
+const IS_GITHUB_PAGES = import.meta.env.PROD && import.meta.env.BASE_URL !== "/";
+
 interface ServiceRecord {
   id?: number;
   name?: string;
@@ -104,8 +106,21 @@ type PageResponse = { data: ServiceRecord[]; total: number; page: number; query_
 type FeedResponse = { data: ServiceRecord; position: number; batch: number; batch_size: number };
 let initialFeedRequest: Promise<FeedResponse> | null = null;
 
+function mockPage(minUptime: number, page: number) {
+  const filtered = MOCK_COMPONENTS.filter((item) => (item.uptime_percent ?? 0) >= minUptime);
+  const start = Math.max(0, page - 1) * PAGE_SIZE;
+  return {
+    items: filtered.slice(start, start + PAGE_SIZE),
+    total: filtered.length,
+    queryMs: 0.12,
+  };
+}
+
 // Share the initial request so the layout and feed use the same session cookie.
 export function initializeFeed() {
+  if (IS_GITHUB_PAGES) {
+    return Promise.resolve({ data: mockFeed() as unknown as ServiceRecord, position: 1, batch: 1, batch_size: 1 });
+  }
   if (!initialFeedRequest) {
     initialFeedRequest = httpClient.get<FeedResponse>("/api/session-feed", { params: { position: 1 } })
       .then((response) => response.data)
@@ -116,6 +131,9 @@ export function initializeFeed() {
 
 export const getComponents = createAsyncThunk("components/getComponents", async (_, { getState, rejectWithValue }) => {
   const state = getState() as AppSliceState;
+  if (IS_GITHUB_PAGES) {
+    return mockPage(state.components.filters.minUptime, state.components.page);
+  }
   try {
     const response = await httpClient.get<PageResponse>("/api/components", { params: {
       uptime_percent: state.components.filters.minUptime, page: state.components.page, limit: PAGE_SIZE,
@@ -132,6 +150,9 @@ export const getComponents = createAsyncThunk("components/getComponents", async 
 export const getSessionFeed = createAsyncThunk("components/getSessionFeed", async (request: number | { position: number; next: true }, { rejectWithValue }) => {
   const position = typeof request === "number" ? request : request.position;
   const next = typeof request !== "number" ? true : undefined;
+  if (IS_GITHUB_PAGES) {
+    return { component: mockFeed(position, next), position: next ? position + 1 : position };
+  }
   try {
     const data = position === 1 && !next ? await initializeFeed() :
       (await httpClient.get<FeedResponse>("/api/session-feed", { params: { position, next } })).data;
@@ -147,6 +168,7 @@ export const getComponentFeed = createAsyncThunk(
   "components/getComponentFeed",
   async (arg: { id?: number; next?: boolean } | undefined, { getState, rejectWithValue }) => {
     const state = getState() as AppSliceState;
+    if (IS_GITHUB_PAGES) return mockFeed(arg?.id, arg?.next);
     try {
       const response =
         arg?.id == null
