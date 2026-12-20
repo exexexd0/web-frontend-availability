@@ -1,0 +1,15 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Availability CLIP",
+  "identifier": "ru.availability.clip",
+  "version": "0.1.0",
+  "build": {
+    "beforeDevCommand": "npm run prepare:clip && npm run build:desktop",
+    "beforeBuildCommand": "npm run prepare:clip && npm run build:desktop",
+    "frontendDist": "../dist-tauri"
+  },
+  "app": { "windows": [{ "label": "main", "title": "Availability CLIP", "url": "desktop.html", "width": 980, "height": 780 }],
+    "security": { "csp": null }
+  },
+  "bundle": { "active": false }
+}

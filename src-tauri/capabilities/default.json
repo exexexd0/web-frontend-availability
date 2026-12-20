@@ -1,0 +1,13 @@
+{
+  "identifier": "default",
+  "description": "Read the component catalog over the local network",
+  "windows": ["main"],
+  "permissions": ["core:default", { "identifier": "http:default", "allow": [
+    { "url": "http://127.0.0.1:8081/api/components" },
+    { "url": "http://127.0.0.1:8081/api/components/feed/*" },
+    { "url": "http://127.0.0.1:8082/api/components" },
+    { "url": "http://127.0.0.1:8082/api/components/feed/*" },
+    { "url": "http://127.0.0.1:8086/api/components" },
+    { "url": "http://127.0.0.1:8086/api/components/feed/*" }
+  ] }]
+}

@@ -1,1 +1,9 @@
 AGENTS.md
+
+/node_modules/
+/dist/
+/dist-tauri/
+/src-tauri/target/
+/src-tauri/gen/
+/public/models/
+/public/runtime/
